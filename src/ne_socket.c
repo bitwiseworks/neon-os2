@@ -71,6 +71,10 @@
 #endif
 #endif
 
+#ifdef __OS2__
+#include <libcx/net.h>
+#endif
+
 #if defined(HAVE_OPENSSL) && defined(HAVE_LIMITS_H)
 #include <limits.h> /* for INT_MAX */
 #endif
@@ -1169,7 +1173,7 @@ char *ne_iaddr_print(const ne_inet_addr *ia, char *buf, size_t bufsiz)
 {
 #if defined(USE_GETADDRINFO) && defined(HAVE_INET_NTOP)
     const char *ret;
-#ifdef AF_INET6
+#if defined(AF_INET6) && defined(NE_HAVE_IPV6)
     if (ia->ai_family == AF_INET6) {
 	struct sockaddr_in6 *in6 = SACAST(in6, ia->ai_addr);
 	ret = inet_ntop(AF_INET6, &in6->sin6_addr, buf, bufsiz);
@@ -1196,7 +1200,7 @@ char *ne_iaddr_print(const ne_inet_addr *ia, char *buf, size_t bufsiz)
 unsigned char *ne_iaddr_raw(const ne_inet_addr *ia, unsigned char *buf)
 {
 #ifdef USE_GETADDRINFO
-#ifdef AF_INET6
+#if defined(AF_INET6) && defined(NE_HAVE_IPV6)
     if (ia->ai_family == AF_INET6) {
 	struct sockaddr_in6 *in6 = SACAST(in6, ia->ai_addr);
         return memcpy(buf, in6->sin6_addr.s6_addr, sizeof in6->sin6_addr.s6_addr);
@@ -1213,7 +1217,7 @@ unsigned char *ne_iaddr_raw(const ne_inet_addr *ia, unsigned char *buf)
 
 ne_inet_addr *ne_iaddr_parse(const char *addr, ne_iaddr_type type)
 {
-#if defined(USE_GETADDRINFO) && defined(HAVE_INET_PTON)
+#if defined(USE_GETADDRINFO) && defined(HAVE_INET_PTON) && !defined(__OS2__)
     char dst[sizeof(struct in6_addr)];
     int af = type == ne_iaddr_ipv6 ? AF_INET6 : AF_INET;
 
@@ -1296,6 +1300,7 @@ int ne_iaddr_set_scope(ne_inet_addr *ia, const char *scope)
 
     if (ia->ai_family != AF_INET6) return EINVAL;
 
+#if defined(NE_HAVE_IPV6)
     idx = if_nametoindex(scope);
     if (idx) {
         struct sockaddr_in6 *in6 = SACAST(in6, ia->ai_addr);
@@ -1304,6 +1309,7 @@ int ne_iaddr_set_scope(ne_inet_addr *ia, const char *scope)
     }
     else
         return errno;
+#endif
 #else
     return ENODEV;
 #endif
@@ -1317,8 +1323,10 @@ char *ne_iaddr_get_scope(const ne_inet_addr *ia)
 
     if (ia->ai_family != AF_INET6) return NULL;
 
+#if defined(NE_HAVE_IPV6)
     if (in6->sin6_scope_id && if_indextoname(in6->sin6_scope_id, buf) == buf)
         return ne_strdup(buf);
+#endif
 #endif
     return NULL;
 }
@@ -1439,7 +1447,7 @@ static int connect_socket(ne_socket *sock, int fd,
                           const ne_inet_addr *addr, unsigned int port)
 {
 #ifdef USE_GETADDRINFO
-#ifdef AF_INET6
+#if defined(AF_INET6) && defined(NE_HAVE_IPV6)
     /* fill in the _family field for AIX 4.3, which forgets to do so. */
     if (addr->ai_family == AF_INET6) {
 	struct sockaddr_in6 in6;
@@ -1510,7 +1518,7 @@ static int do_bind(int fd, int peer_family,
 #endif        
     
 
-#if defined(USE_GETADDRINFO) && defined(AF_INET6)
+#if defined(USE_GETADDRINFO) && defined(AF_INET6) && defined(NE_HAVE_IPV6)
     /* Use a sockaddr_in6 if an AF_INET6 local address is specified, or
      * if no address is specified and the peer address is AF_INET6: */
     if ((addr != &dummy_laddr && addr->ai_family == AF_INET6)
@@ -1647,7 +1655,7 @@ ne_inet_addr *ne_sock_peer(ne_socket *sock, unsigned int *port)
     union saun {
         struct sockaddr sa;
         struct sockaddr_in sin;
-#if defined(USE_GETADDRINFO) && defined(AF_INET6)
+#if defined(USE_GETADDRINFO) && defined(AF_INET6) && defined(NE_HAVE_IPV6)
         struct sockaddr_in6 sin6;
 #endif
     } saun;
@@ -1677,7 +1685,7 @@ ne_inet_addr *ne_sock_peer(ne_socket *sock, unsigned int *port)
     memcpy(ia, &saun.sin.sin_addr.s_addr, sizeof *ia);
 #endif    
 
-#if defined(USE_GETADDRINFO) && defined(AF_INET6)
+#if defined(USE_GETADDRINFO) && defined(AF_INET6) && defined(NE_HAVE_IPV6)
     *port = ntohs(saun.sa.sa_family == AF_INET ? 
                   saun.sin.sin_port : saun.sin6.sin6_port);
 #else
@@ -1715,7 +1723,7 @@ ne_inet_addr *ne_iaddr_put(ne_inet_addr *ia, ne_iaddr_type type, const unsigned 
 #endif
 	memcpy(&in4->sin_addr.s_addr, raw, sizeof in4->sin_addr.s_addr);
     }
-#ifdef AF_INET6
+#if defined(AF_INET6) && defined(NE_HAVE_IPV6)
     else {
 	struct sockaddr_in6 *in6 = ne_calloc(sizeof *in6);
 	ia->ai_family = AF_INET6;
@@ -1739,7 +1747,7 @@ ne_inet_addr *ne_iaddr_put(ne_inet_addr *ia, ne_iaddr_type type, const unsigned 
 
 ne_iaddr_type ne_iaddr_typeof(const ne_inet_addr *ia)
 {
-#if defined(USE_GETADDRINFO) && defined(AF_INET6)
+#if defined(USE_GETADDRINFO) && defined(AF_INET6) && defined(NE_HAVE_IPV6)
     return ia->ai_family == AF_INET6 ? ne_iaddr_ipv6 : ne_iaddr_ipv4;
 #else
     return ne_iaddr_ipv4;
@@ -1757,7 +1765,7 @@ int ne_iaddr_cmp(const ne_inet_addr *i1, const ne_inet_addr *i2)
 	return memcmp(&in1->sin_addr.s_addr, &in2->sin_addr.s_addr, 
 		      sizeof in1->sin_addr.s_addr);
     } 
-#ifdef AF_INET6
+#if defined(AF_INET6) && defined(NE_HAVE_IPV6)
     else if (i1->ai_family == AF_INET6) {
 	struct sockaddr_in6 *in1 = SACAST(in6, i1->ai_addr), 
 	    *in2 = SACAST(in6, i2->ai_addr);

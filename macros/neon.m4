@@ -755,7 +755,14 @@ NE_SEARCH_LIBS(getaddrinfo, nsl,,
 ])
 
 if test $ne_enable_gai = yes; then
+ case $ne_cv_os_uname in
+  OS/2*)
+   NE_DISABLE_SUPPORT(IPV6, [IPv6 support is disabled])
+   ;;
+  *)
    NE_ENABLE_SUPPORT(IPV6, [IPv6 support is enabled])
+   ;;
+ esac
    NE_CHECK_FUNCS([if_nametoindex if_indextoname])
    AC_DEFINE(USE_GETADDRINFO, 1, [Define if getaddrinfo() should be used])
    AC_CACHE_CHECK([for working AI_ADDRCONFIG], [ne_cv_gai_addrconfig], [
