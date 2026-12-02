@@ -45,6 +45,9 @@
 #include <fcntl.h>
 #include <netdb.h>
 #include <signal.h>
+#ifdef __OS2__
+#include <libcx/net.h>
+#endif
 
 #include "ne_socket.h"
 #include "ne_utils.h"
@@ -67,7 +70,9 @@ struct server_addr {
     int family;
     union {
 	struct sockaddr_in in;
+#ifdef NE_HAVE_IPV6
 	struct sockaddr_in6 in6;
+#endif
     } sockaddr;
     char name[NI_MAXHOST];
 };
@@ -178,9 +183,11 @@ get_lh_inet_addr(void)
     if (lh.family == AF_INET) {
 	type = ne_iaddr_ipv4;
 	raw = (unsigned char *) &lh.sockaddr.in.sin_addr.s_addr;
+#ifdef NE_HAVE_IPV6
     } else {
 	type = ne_iaddr_ipv6;
 	raw = lh.sockaddr.in6.sin6_addr.s6_addr;
+#endif
     }
 
     return ne_iaddr_make(type, raw);
@@ -199,10 +206,12 @@ static int do_listen(int port)
 	lh.sockaddr.in.sin_port = htons(port);
 	saddr = (struct sockaddr *) &lh.sockaddr.in;
 	saddrlen = sizeof lh.sockaddr.in;
+#ifdef NE_HAVE_IPV6
     } else {
 	lh.sockaddr.in6.sin6_port = htons(port);
 	saddr = (struct sockaddr *) &lh.sockaddr.in6;
 	saddrlen = sizeof lh.sockaddr.in6;
+#endif
     }
 
     if (bind(ls, saddr, saddrlen)) {
@@ -280,7 +289,9 @@ int new_spawn_server2(int count, server_fn fn, void *userdata,
 {
     union {
 	struct sockaddr_in  in;
+#ifdef NE_HAVE_IPV6
 	struct sockaddr_in6 in6;
+#endif
     } sa;
     socklen_t salen = sizeof sa;
     int ls;
@@ -299,9 +310,11 @@ int new_spawn_server2(int count, server_fn fn, void *userdata,
 	*port = ntohs(sa.in.sin_port);
 	*addr = ne_iaddr_make(ne_iaddr_ipv4,
 			      (unsigned char *) &sa.in.sin_addr.s_addr);
+#ifdef NE_HAVE_IPV6
     } else {
 	*port = ntohs(sa.in6.sin6_port);
 	*addr = ne_iaddr_make(ne_iaddr_ipv6, sa.in6.sin6_addr.s6_addr);
+#endif
     }
 
     NE_DEBUG(NE_DBG_SOCKET, "child: using port %u\n", *port);

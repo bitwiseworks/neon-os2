@@ -53,7 +53,7 @@ ne_ssl_context *server_ctx, *client_ctx_tls12, *client_ctx;
 static ne_inet_addr *localhost;
 static char buffer[BUFSIZ];
 
-#if defined(AF_INET6) && defined(USE_GETADDRINFO)
+#if defined(AF_INET6) && defined(USE_GETADDRINFO) && !defined(__OS2__)
 #define TEST_IPV6
 #endif
 

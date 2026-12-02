@@ -29,6 +29,9 @@
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#ifdef __OS2__
+#include <sys/socket.h>
+#endif
 
 #include "ne_session.h"
 #include "ne_string.h"

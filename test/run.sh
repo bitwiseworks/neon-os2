@@ -21,7 +21,7 @@ KEEP_GOING=${KEEP_GOING:-0}
 RETVAL=0
 
 for f in $*; do
-    if ${HARNESS} ./$f ${SRCDIR}; then
+    if ${HARNESS} ./$f.exe ${SRCDIR}; then
         :
     else
         RETVAL=$?
