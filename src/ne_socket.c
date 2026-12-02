@@ -1709,6 +1709,11 @@ ne_inet_addr *ne_iaddr_make(ne_iaddr_type type, const unsigned char *raw)
 ne_inet_addr *ne_iaddr_put(ne_inet_addr *ia, ne_iaddr_type type, const unsigned char *raw)
 {
 #ifdef USE_GETADDRINFO
+#ifndef NE_HAVE_IPV6
+    /* fail if IPv6 address is given if IPv6 is not supported. */
+    if (type == ne_iaddr_ipv6)
+        return NULL;
+#endif
     if (ia->ai_addr) ne_free(ia->ai_addr);
     /* ai_protocol and ai_socktype aren't used by connect_socket() so
      * ignore them here. (for now) */
